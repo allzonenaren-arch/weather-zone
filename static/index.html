@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TN Zone Weather Live</title>
+<style>
+:root{--glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--txt:#eaf2ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--txt);
+background:#050816;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;filter:blur(70px);opacity:.75}
+.bg i{position:absolute;border-radius:50%;animation:float 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:55vw;height:55vw;background:#2563eb;top:-15%;left:-10%}
+.bg i:nth-child(2){width:45vw;height:45vw;background:#7c3aed;bottom:-15%;right:-5%;animation-delay:-6s}
+.bg i:nth-child(3){width:35vw;height:35vw;background:#06b6d4;top:35%;left:40%;animation-delay:-12s}
+@keyframes float{to{transform:translate(8vw,6vh) scale(1.2)}}
+header{padding:28px 5vw 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(1.4rem,3vw,2.2rem)}
+.live{display:flex;align-items:center;gap:8px;font-size:.9rem;opacity:.9}
+.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e;animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px transparent}}
+nav{padding:8px 5vw;display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:var(--glass);border:1px solid var(--line);color:var(--txt);padding:8px 16px;border-radius:99px;cursor:pointer}
+nav button.on{background:#fff;color:#0b1020;font-weight:600}
+main{padding:12px 5vw 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px;backdrop-filter:blur(14px);
+transition:transform .25s}
+.card:hover{transform:translateY(-4px)}
+.zone{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.city{font-size:1.25rem;font-weight:600;margin:2px 0 10px}
+.temp{font-size:2.8rem;font-weight:700}
+.ico{font-size:2.4rem;float:right}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:.85rem;opacity:.85;margin-top:10px}
+.err{grid-column:1/-1;text-align:center;opacity:.8}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<header>
+  <h1>🌦️ Tamil Nadu Zone Weather</h1>
+  <div class="live"><span class="dot"></span><span id="status">Loading…</span></div>
+</header>
+<nav id="tabs"></nav>
+<main id="grid"></main>
+<script>
+const WMO={0:["☀️","Clear"],1:["🌤️","Mostly clear"],2:["⛅","Partly cloudy"],3:["☁️","Overcast"],45:["🌫️","Fog"],48:["🌫️","Fog"],
+51:["🌦️","Drizzle"],53:["🌦️","Drizzle"],55:["🌦️","Drizzle"],61:["🌧️","Rain"],63:["🌧️","Rain"],65:["🌧️","Heavy rain"],
+80:["🌦️","Showers"],81:["🌧️","Showers"],82:["⛈️","Heavy showers"],95:["⛈️","Thunderstorm"],96:["⛈️","Thunderstorm"],99:["⛈️","Thunderstorm"]};
+let data=[],zone="All",next=60;
+const $=id=>document.getElementById(id);
+function render(){
+  const zones=["All",...new Set(data.map(d=>d.zone))];
+  $("tabs").innerHTML=zones.map(z=>`<button class="${z===zone?"on":""}" data-z="${z}">${z}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{zone=b.dataset.z;render()});
+  $("grid").innerHTML=data.filter(d=>zone==="All"||d.zone===zone).map(d=>{
+    const [i,t]=WMO[d.weather_code]||["🌡️","—"];
+    return `<div class="card"><span class="ico">${i}</span><div class="zone">${d.zone} zone</div>
+    <div class="city">${d.city}</div><div class="temp">${Math.round(d.temperature_2m)}°C</div><div>${t}</div>
+    <div class="meta"><span>Feels ${Math.round(d.apparent_temperature)}°C</span><span>💧 ${d.relative_humidity_2m}%</span>
+    <span>💨 ${d.wind_speed_10m} km/h</span><span>🌧️ ${d.precipitation} mm</span></div></div>`}).join("");
+}
+async function load(){
+  try{
+    const r=await fetch("/api/weather");if(!r.ok)throw 0;
+    const j=await r.json();data=j.zones;render();
+    $("status").dataset.t=new Date(j.updated*1000).toLocaleTimeString();
+  }catch{$("grid").innerHTML='<p class="err">Weather data kidaikala, marubadiyum try pannuren…</p>'}
+  next=60;
+}
+setInterval(()=>{next--;if(next<=0)load();
+  $("status").textContent=`Live • updated ${$("status").dataset.t||"--"} • next in ${Math.max(next,0)}s`},1000);
+load();
+</script>
+</body>
+</html>
