@@ -40,9 +40,9 @@ jobs:
       - name: Deploy to AWS EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
+          host: ${{ secrets.GITHUB_TOKEN['EC2_HOST'] }}
+          username: ${{ secrets.GITHUB_TOKEN['EC2_USER'] }}
+          key: ${{ secrets.GITHUB_TOKEN['EC2_SSH_KEY'] }}
           script: |
             docker pull ghcr.io/${{ github.repository }}:latest
             docker rm -f weather || true

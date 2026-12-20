@@ -12,7 +12,7 @@ jobs:
         with: {fetch-depth: 0}
       - uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          anthropic_api_key: ${{ secrets.GITHUB_TOKEN['ANTHROPIC_API_KEY'] }}
           prompt: |
             Review this pull request for bugs, security issues and code quality.
             Check the Flask API, the Dockerfile and the workflows. Post concise inline comments.
